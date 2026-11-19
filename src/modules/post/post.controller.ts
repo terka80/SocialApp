@@ -5,7 +5,7 @@ import { validation } from "../../middleware/validation.middleware";
 import { NextFunction, Request, Response, Router } from "express";
 import { commentContent } from "../comment/comment.validation";
 import { postService } from "./post.service";
-import { postContent } from "./post.validation";
+import { postContent, postFeedQuery } from "./post.validation";
 
 const router = Router({ strict: true, caseSensitive: true });
 
@@ -24,6 +24,17 @@ router.get(
   authentication(),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
     const data = await postService.findMine(req.user);
+    return { data };
+  }),
+);
+
+router.get(
+  "/feed",
+  authentication(),
+  validation(postFeedQuery),
+  responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
+    const { page, limit } = req.validate.query;
+    const data = await postService.findFeed(page, limit);
     return { data };
   }),
 );

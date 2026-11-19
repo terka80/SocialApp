@@ -31,6 +31,18 @@ export class PostService {
     });
   }
 
+  async findFeed(page: number, limit: number) {
+    return await this.postRepository.paginate({
+      filter: {},
+      options: {
+        sort: { createdAt: -1 },
+        populate: [{ path: "owner", select: "firstName lastName image" }],
+      },
+      page,
+      limit,
+    });
+  }
+
   async findById(id: string) {
     const post = await this.postRepository.findById({ id: toPostId(id) });
     if (!post) throw new NotFoundException("Post not found");

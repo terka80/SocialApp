@@ -16,18 +16,19 @@ export const localFileUpload = ({
   storageApproach = StorageApproachEnum.MEMORY,
 }: {
   maxFileSize?: number;
-  storageApproach: StorageApproachEnum;
+  storageApproach?: StorageApproachEnum;
 }) => {
-  const storage = StorageApproachEnum.MEMORY
-    ? multer.memoryStorage()
-    : multer.diskStorage({
-        destination(req, file, callback) {
-          callback(null, tmpdir());
-        },
-        filename(req, file, callback) {
-          callback(null, randomUUID + file.originalname);
-        },
-      });
+  const storage =
+    storageApproach === StorageApproachEnum.MEMORY
+      ? multer.memoryStorage()
+      : multer.diskStorage({
+          destination(req, file, callback) {
+            callback(null, tmpdir());
+          },
+          filename(req, file, callback) {
+            callback(null, `${randomUUID()}_${file.originalname}`);
+          },
+        });
 
   return multer({
     storage,
@@ -51,18 +52,21 @@ export const processFile = async ({
   const result = await fileTypeFromBuffer(file.buffer);
 
   if (!result || !validation.includes(result.mime)) {
-    await unlink(file.path)
-    throw new BadRequestException("invalidFile format");
-  } 
-    // await mkdir(resolve(`./assets/${customPath}`), { recursive: true });
-    // const uniqueFilePath = `assets/${customPath}/${randomUUID()}.${result.ext}`;
-
-    // await writeFile(resolve(`./${uniqueFilePath}`), file.buffer);
-    if ( file.path) {
-      unlink(file.path)
+    if (file.path) {
+      await unlink(file.path);
     }
-    // file.path = uniqueFilePath;
-  
+    throw new BadRequestException("invalidFile format");
+  }
+
+  // await mkdir(resolve(`./assets/${customPath}`), { recursive: true });
+  // const uniqueFilePath = `assets/${customPath}/${randomUUID()}.${result.ext}`;
+
+  // await writeFile(resolve(`./${uniqueFilePath}`), file.buffer);
+  if (file.path) {
+    await unlink(file.path);
+  }
+  // file.path = uniqueFilePath;
+
   return file;
 };
 export const processFiles = async ({
@@ -130,3 +134,4 @@ export const processMulterUpload = async ({
     });
   }
 };
+  

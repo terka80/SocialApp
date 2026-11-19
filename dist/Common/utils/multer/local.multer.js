@@ -16,14 +16,14 @@ exports.fileValidation = {
     filles: ["application/pdf", "application/json"],
 };
 const localFileUpload = ({ maxFileSize = 5, storageApproach = multer_enum_1.StorageApproachEnum.MEMORY, }) => {
-    const storage = multer_enum_1.StorageApproachEnum.MEMORY
+    const storage = storageApproach === multer_enum_1.StorageApproachEnum.MEMORY
         ? multer_1.default.memoryStorage()
         : multer_1.default.diskStorage({
             destination(req, file, callback) {
                 callback(null, (0, node_os_1.tmpdir)());
             },
             filename(req, file, callback) {
-                callback(null, node_crypto_1.randomUUID + file.originalname);
+                callback(null, `${(0, node_crypto_1.randomUUID)()}_${file.originalname}`);
             },
         });
     return (0, multer_1.default)({
@@ -38,11 +38,13 @@ const processFile = async ({ customPath = "general", file, validation, }) => {
     }
     const result = await (0, file_type_1.fileTypeFromBuffer)(file.buffer);
     if (!result || !validation.includes(result.mime)) {
-        await (0, promises_1.unlink)(file.path);
+        if (file.path) {
+            await (0, promises_1.unlink)(file.path);
+        }
         throw new exception_1.BadRequestException("invalidFile format");
     }
     if (file.path) {
-        (0, promises_1.unlink)(file.path);
+        await (0, promises_1.unlink)(file.path);
     }
     return file;
 };

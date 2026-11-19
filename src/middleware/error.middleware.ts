@@ -1,15 +1,28 @@
-import { IError } from './../Common/interface';
-import type{ NextFunction, Request, Response } from "express"
+import type { NextFunction, Request, Response } from "express";
 
-
-
-export const globalErrorHandling=(error:IError,req:Request,res:Response,next:NextFunction):Response=>{
-    const status = error.status ?? 500
-    return res.status(status).json({
-        status,
-        error_message:error.message||'server error',
-        error,
-        cause:error.cause,
-        stack:error.stack
-    })
-}
+export const globalErrorHandling = (
+  error: unknown,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Response => {
+  const status =
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number" &&
+    error.status >= 400 &&
+    error.status < 600
+      ? error.status
+      : 500;
+  const message =
+    status === 500
+      ? "Internal server error"
+      : error instanceof Error
+        ? error.message
+        : "Request failed";
+  return res.status(status).json({
+    status,
+    error_message: message,
+  });
+};

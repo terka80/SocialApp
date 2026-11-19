@@ -3,13 +3,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const cloud_service_1 = require("./Common/service/cloud.service");
 const connection_db_1 = require("./DB/connection.db");
 const config_1 = require("./config");
 const error_middleware_1 = require("./middleware/error.middleware");
+const node_util_1 = require("node:util");
+const node_stream_1 = require("node:stream");
 const express_1 = __importDefault(require("express"));
 const modules_1 = require("./modules");
 const cors_1 = __importDefault(require("cors"));
 const app = (0, express_1.default)();
+const s3ResponsePipe = (0, node_util_1.promisify)(node_stream_1.pipeline);
 var corsOptions = {
     origin: function (origin, callback) {
         if (!config_1.ORIGINS.includes(origin)) {
@@ -23,6 +27,16 @@ var corsOptions = {
 app.use((0, cors_1.default)(), express_1.default.json());
 app.use("/assets", express_1.default.static("./assets"));
 (0, connection_db_1.bootstrapDB)(app, config_1.PORT);
+app.get("/uploads/*path", async (req, res, next) => {
+    const Key = req.params.path.join('/');
+    const { download = 'false', filename = req.params.path.pop() } = req.query;
+    const { Body } = await cloud_service_1.cloudService.getAsset({ Key });
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (download == 'true') {
+        res.setHeader('Content-Disposition', `attachment; fileName="${filename}"`);
+    }
+    return await s3ResponsePipe(Body, res);
+});
 app.all("/", async (req, res, next) => {
     return res.status(200).json({ message: "done request" });
 });

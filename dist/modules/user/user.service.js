@@ -20,11 +20,30 @@ class UserService {
         this.cloudService = cloud_service_1.cloudService;
     }
     async profileImage(file, user) {
-        const key = await this.cloudService.uploadAsset({
+        const oldImage = user.image;
+        const { Key } = await this.cloudService.uploadLargeAsset({
             file,
-            folder: `User/${user._id.toString()}`
+            folder: `User/${user._id.toString()}/profile`,
         });
-        return key;
+        user.image = Key;
+        await user.save();
+        if (oldImage?.length) {
+            await this.cloudService.deleteAsset({ Key: oldImage });
+        }
+        await this.cloudService.deleteFolderByPrefix({ Prefix: `User/${user._id.toString()}/profile` });
+        return user.toJSON();
+    }
+    async profileCoverImages(files, user) {
+        const oldCover = user.coverImage;
+        user.coverImage = await this.cloudService.uploadAssets({
+            files,
+            folder: `User/${user._id.toString()}/profile/cover`,
+        });
+        await user.save();
+        if (oldCover?.length) {
+            await this.cloudService.deleteAssets({ Keys: oldCover });
+        }
+        return user.toJSON();
     }
     async rotateToken(payload, user, issuer) {
         const accessExpiresIn = (payload.iat + config_1.ACCESS_TOKEN_EXPIRES_IN) * 1000;
@@ -32,7 +51,10 @@ class UserService {
         if (currentDate < accessExpiresIn) {
             throw new domain_exception_1.ConflictException("Sorry you can't create a new login credential while current access one is valid on  it's range time ");
         }
-        const data = await this.tokenService.createLoginCredentials({ user, issuer });
+        const data = await this.tokenService.createLoginCredentials({
+            user,
+            issuer,
+        });
         await this.tokenService.createRevokeToken({ payload });
         return data;
     }
@@ -43,7 +65,9 @@ class UserService {
                 await user.save();
                 await this.cacheService.deleteCache({
                     key: await this.cacheService.keysCache({
-                        prefix: this.tokenService.userBaseRevokeTokenKey({ userId: payload.sub }),
+                        prefix: this.tokenService.userBaseRevokeTokenKey({
+                            userId: payload.sub,
+                        }),
                     }),
                 });
                 break;

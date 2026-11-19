@@ -49,3 +49,7 @@ export const AWS_REGION: string = process.env
   .AWS_REGION as string;
 export const AWS_BUCKET_NAME: string = process.env
   .AWS_BUCKET_NAME as string;
+
+
+
+export const AWS_EXPIRES_IN: number = parseInt(process.env.AWS_EXPIRES_IN ?? "1800");

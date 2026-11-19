@@ -16,6 +16,11 @@ router.get("/", (0, authentication_middleware_1.authentication)(), (0, response_
     const data = await post_service_1.postService.findMine(req.user);
     return { data };
 }));
+router.get("/feed", (0, authentication_middleware_1.authentication)(), (0, validation_middleware_1.validation)(post_validation_1.postFeedQuery), (0, response_middleware_1.responseFormatter)(async (req, res, next) => {
+    const { page, limit } = req.validate.query;
+    const data = await post_service_1.postService.findFeed(page, limit);
+    return { data };
+}));
 router.post("/:postId/comments", (0, authentication_middleware_1.authentication)(), (0, validation_middleware_1.validation)(comment_validation_1.commentContent), (0, response_middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await post_service_1.postService.createComment(req.params.postId, req.validate.body.content, req.user);
     return { status: 201, data };

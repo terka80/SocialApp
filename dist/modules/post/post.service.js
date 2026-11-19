@@ -27,6 +27,17 @@ class PostService {
             options: { sort: { createdAt: -1 } },
         });
     }
+    async findFeed(page, limit) {
+        return await this.postRepository.paginate({
+            filter: {},
+            options: {
+                sort: { createdAt: -1 },
+                populate: [{ path: "owner", select: "firstName lastName image" }],
+            },
+            page,
+            limit,
+        });
+    }
     async findById(id) {
         const post = await this.postRepository.findById({ id: toPostId(id) });
         if (!post)
