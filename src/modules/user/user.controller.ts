@@ -1,6 +1,8 @@
+import { AcceptFriendRequestDto } from './dto/user.dto';
+import { IFriendRequest } from './../../Common/interface/friendRequest.interface';
+import { validation } from './../../middleware/validation.middleware';
 import { IUser } from "./../../Common/interface/user.interface";
 import { IFile } from "./../../Common/types/multer.types";
-import { StorageApproachEnum } from "./../../Common/enum/multer.enum";
 import {
   localFileUpload,
   fileValidation,
@@ -13,7 +15,7 @@ import { responseFormatter } from "./../../middleware/response.middleware";
 import { authentication } from "./../../middleware/authentication.middleware";
 import { NextFunction, Request, Response, Router } from "express";
 import { IResponse } from "../../Common/interface/response.interface.js";
-
+import * as validators from './user.validation'
 const router = Router({ strict: true, caseSensitive: true });
 
 router.get(
@@ -83,5 +85,39 @@ router.post(
     return data;
   }),
 );
+
+router.post('/send-friend-request',
+  authentication(),
+  validation(validators.sendFriendRequest),
+  responseFormatter(
+    async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IFriendRequest>> => {
+    const request = await userService.sendFriendRequest(req.body , req.user);
+
+    return {data:request};
+  }
+  )
+)
+router.post('/accept-friend-request/:friendRequestId',
+  authentication(),
+  validation(validators.acceptFriendRequest),
+  responseFormatter(
+    async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IFriendRequest>> => {
+    const request = await userService.acceptFriendRequest(req.params as AcceptFriendRequestDto , req.user);
+
+    return {data:request};
+  }
+  )
+)
+router.post('/cancel-friend-request/:friendRequestId',
+  authentication(),
+  validation(validators.acceptFriendRequest),
+  responseFormatter(
+    async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IFriendRequest>> => {
+    const request = await userService.cancelFriendRequest(req.params as AcceptFriendRequestDto , req.user);
+
+    return {data:request};
+  }
+  )
+)
 
 export default router;

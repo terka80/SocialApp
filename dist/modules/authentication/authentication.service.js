@@ -14,12 +14,14 @@ const domain_exception_1 = require("./../../Common/exception/domain.exception");
 const repository_1 = require("../../Common/repository");
 const google_auth_library_1 = require("google-auth-library");
 class AuthenticationService {
+    notificationService;
     userRepository;
     cacheService;
     tokenService;
     client;
     constructor() {
         this.userRepository = new repository_1.UserRepository();
+        this.notificationService = service_1.notificationService;
         this.cacheService = service_2.cacheService;
         this.tokenService = service_1.tokenService;
         this.client = new google_auth_library_1.OAuth2Client();
@@ -143,7 +145,7 @@ class AuthenticationService {
         return;
     }
     ;
-    async login({ email, password }, issuer) {
+    async login({ email, password, FCM }, issuer) {
         const account = await this.userRepository.findOne({
             filter: {
                 email,
@@ -156,6 +158,19 @@ class AuthenticationService {
         const match = await (0, hash_security_1.compare)(password, account.password);
         if (!match)
             throw new domain_exception_1.NotFoundException("Not Exist");
+        await this.notificationService.sendNotifications({
+            tokens: await this.notificationService.getFCMs({ userId: account._id }),
+            notification: {
+                title: 'login Session',
+                body: 'new login'
+            }
+        });
+        if (FCM) {
+            await this.notificationService.AddFCM({
+                userId: account._id,
+                FCM
+            });
+        }
         return await this.tokenService.createLoginCredentials({ user: account, issuer });
     }
     ;

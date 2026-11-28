@@ -1,6 +1,7 @@
 import { REDIS_URI } from "./../../config";
 import { createClient, RedisClientType } from "redis";
 
+
 export class CacheService {
   private readonly client: RedisClientType;
   constructor() {
@@ -91,6 +92,23 @@ export class CacheService {
     value?: number;
   }) {
     return await this.client.incrBy(key, value);
+  }
+
+  async del({key}:{key:string | string[]}){
+    return await this.client.del(key)
+  }
+
+  async sAdd({key , value }:{key:string , value: string }){
+    return await this.client.sAdd(key , value)
+  }
+  async sRem({key , value }:{key:string , value: string }){
+    return await this.client.sRem(key , value)
+  }
+  async sMembers({key}:{key : string} ){
+    return await this.client.sMembers(key )
+  }
+  async sCard({key}:{key : string} ){
+    return await this.client.sCard(key )
   }
 }
 

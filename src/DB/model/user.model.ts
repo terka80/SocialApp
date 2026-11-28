@@ -29,6 +29,7 @@ export const userSchema = new mongoose.Schema<IUser>(
         return this.provider === ProviderEnum.SYSTEM;
       },
     },
+    friends: [{type:mongoose.Types.ObjectId , ref:'User'}],
     phone: String,
     DOB: Date,
     confirmEmail: Date,

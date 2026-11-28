@@ -2,3 +2,4 @@
 !.env.example
 assets
 node_modules
+src/config/*-firebase-adminsdk-*.json

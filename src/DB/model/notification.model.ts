@@ -28,14 +28,14 @@ const notificationSchema = new mongoose.Schema<INotification>(
       type: mongoose.Schema.Types.ObjectId,
       required: true,
     },
-    is_read: { type: Boolean, required: true, default: false },
+    is_seen: { type: Boolean, required: true, default: false },
     created_at: { type: Date, required: true, default: Date.now },
   },
   { versionKey: false },
 );
 
 notificationSchema.index({ recipient_id: 1, created_at: -1 });
-notificationSchema.index({ recipient_id: 1, is_read: 1, created_at: -1 });
+notificationSchema.index({ recipient_id: 1, is_seen: 1, created_at: -1 });
 
 export const NotificationModel: mongoose.Model<INotification> =
   (mongoose.models.Notification as mongoose.Model<INotification> | undefined) ??

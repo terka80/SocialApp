@@ -1,6 +1,6 @@
 import { WEB_CLIENT_ID } from './../../config';
 import { ILoginResponse, ISignupWithGmailResponse } from './entities/authentication.entities';
-import { tokenService, TokenService } from './../../Common/service';
+import { notificationService, NotificationService, tokenService, TokenService } from './../../Common/service';
 import { IUser } from './../../Common/interface/user.interface';
 import { ProviderEnum } from './../../Common/enum/user.enum';
 import { createOtp } from './../../Common/utils/otp';
@@ -14,12 +14,14 @@ import { SignupDto, ConfirmEmailDto, ReSendConfirmEmailDto, LoginDto } from './d
 import { UserRepository } from '../../Common/repository';
 import { OAuth2Client, TokenPayload } from 'google-auth-library';
 export class AuthenticationService{
+    private notificationService:NotificationService
     private userRepository:UserRepository
     private cacheService:CacheService
     private tokenService:TokenService
     private client :OAuth2Client
     constructor(){
         this.userRepository= new UserRepository()
+        this.notificationService=notificationService
         this.cacheService= cacheService
         this.tokenService=tokenService
         this.client = new OAuth2Client()
@@ -169,7 +171,7 @@ async reSendConfirmEmail ({ email }:ReSendConfirmEmailDto):Promise<void>  {
   return;
 };
 
-async login({ email, password }:LoginDto , issuer:string):Promise<ILoginResponse>  {
+async login({ email, password ,FCM  }:LoginDto , issuer:string):Promise<ILoginResponse>  {
   const account = await this.userRepository.findOne({
     filter: {
       email,
@@ -180,6 +182,19 @@ async login({ email, password }:LoginDto , issuer:string):Promise<ILoginResponse
   if (!account) throw new  NotFoundException("Not Exist");
   const match = await compare(password, account.password);
   if (!match) throw new NotFoundException("Not Exist");
+  await this.notificationService.sendNotifications({
+    tokens :await this.notificationService.getFCMs({userId :account._id}),
+    notification:{
+      title:'login Session',
+      body:'new login'
+    }
+  })
+  if (FCM) {
+    await this.notificationService.AddFCM({
+      userId:account._id,
+      FCM
+    })
+  }
 
   return await this.tokenService.createLoginCredentials({ user: account, issuer });
 };

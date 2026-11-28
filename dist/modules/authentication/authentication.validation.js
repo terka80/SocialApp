@@ -7,6 +7,7 @@ const zod_1 = require("zod");
 const loginSchema = (lang) => zod_1.z.object({
     email: validation_1.generalValidationFields.email(lang),
     password: validation_1.generalValidationFields.password(lang),
+    FCM: zod_1.z.string().optional()
 });
 const login = (lang) => zod_1.z.object({
     body: loginSchema(lang),

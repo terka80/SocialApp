@@ -3,7 +3,11 @@ import {
   ForBiddenException,
   NotFoundException,
 } from "../../Common/exception";
-import { CommentRepository, PostRepository } from "../../Common/repository";
+import {
+  CommentRepository,
+  NotificationRepository,
+  PostRepository,
+} from "../../Common/repository";
 import { HUser } from "../../DB/model/user.model";
 import mongoose from "mongoose";
 
@@ -17,6 +21,7 @@ const toCommentId = (id: string): mongoose.Types.ObjectId => {
 export class CommentService {
   private readonly commentRepository = new CommentRepository();
   private readonly postRepository = new PostRepository();
+  private readonly notificationRepository = new NotificationRepository();
 
   async findById(id: string) {
     const comment = await this.commentRepository.findById({
@@ -46,7 +51,33 @@ export class CommentService {
         );
       }
     }
-    await this.commentRepository.deleteOne({ filter: { _id: comment._id } });
+    const postComments = await this.commentRepository.find({
+      filter: { post: comment.post },
+    });
+    const descendants = new Set<string>([comment._id.toString()]);
+    let parentIds = [comment._id];
+    while (parentIds.length) {
+      const children = postComments.filter(
+        (candidate) =>
+          candidate.parent_id &&
+          parentIds.some((parentId) => candidate.parent_id!.equals(parentId)),
+      );
+      const newChildren = children.filter(
+        (child) => !descendants.has(child._id.toString()),
+      );
+      newChildren.forEach((child) => descendants.add(child._id.toString()));
+      parentIds = newChildren.map((child) => child._id);
+    }
+
+    const commentIds = postComments
+      .filter((candidate) => descendants.has(candidate._id.toString()))
+      .map((candidate) => candidate._id);
+    await this.notificationRepository.deleteMany({
+      filter: { target_id: { $in: commentIds } },
+    });
+    await this.commentRepository.deleteMany({
+      filter: { _id: { $in: commentIds } },
+    });
   }
 }
 

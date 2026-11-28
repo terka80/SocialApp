@@ -3,7 +3,7 @@ import { authentication } from "../../middleware/authentication.middleware";
 import { responseFormatter } from "../../middleware/response.middleware";
 import { validation } from "../../middleware/validation.middleware";
 import { NextFunction, Request, Response, Router } from "express";
-import { commentContent } from "../comment/comment.validation";
+import { createComment } from "../comment/comment.validation";
 import { postService } from "./post.service";
 import { postContent, postFeedQuery } from "./post.validation";
 
@@ -42,12 +42,13 @@ router.get(
 router.post(
   "/:postId/comments",
   authentication(),
-  validation(commentContent),
+  validation(createComment),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
     const data = await postService.createComment(
       req.params.postId as string,
       req.validate.body.content,
       req.user,
+      req.validate.body.parent_id,
     );
     return { status: 201, data };
   }),
