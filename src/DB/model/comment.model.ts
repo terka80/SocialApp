@@ -1,27 +1,34 @@
+import { reactionSchema } from "./post.model";
 import { IComment } from "../../Common/interface/comment.interface";
 import mongoose, { HydratedDocument } from "mongoose";
 
 const commentSchema = new mongoose.Schema<IComment>(
   {
-    content: { type: String, required: true, trim: true, maxLength: 2000 },
-    post: { type: mongoose.Schema.Types.ObjectId, ref: "Post", required: true },
-    owner: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+    commentId: { type: mongoose.Types.ObjectId, ref: "Comment" },
+    postId: { type: mongoose.Types.ObjectId, ref: "Post", required: true },
+    assetsId: { type: String },
+    createdBy: { type: mongoose.Types.ObjectId, ref: "User", required: true },
+    mentions: [{ type: mongoose.Types.ObjectId, ref: "User" }],
+    attachments: [String],
+    content: {
+      type: String,
+      min: 5,
+      max: 50000,
+      required: function (this) {
+        return !this.attachments?.length;
+      },
     },
-    parent_id: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Comment",
-      default: null,
-    },
+    reactions: [reactionSchema],
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    strictQuery: true,
+    autoIndex: true,
+    toObject: { virtuals: true },
+    toJSON: { virtuals: true },
+  },
 );
 
-commentSchema.index({ post: 1, parent_id: 1, createdAt: -1 });
-
-export const CommentModel: mongoose.Model<IComment> =
-  (mongoose.models.Comment as mongoose.Model<IComment> | undefined) ??
-  mongoose.model<IComment>("Comment", commentSchema);
+export const CommentModel =
+  mongoose.models.Comment || mongoose.model<IComment>("Comment", commentSchema);
 export type HComment = HydratedDocument<IComment>;

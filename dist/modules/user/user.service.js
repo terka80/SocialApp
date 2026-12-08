@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.userService = exports.UserService = void 0;
+const user_enum_1 = require("./../../Common/enum/user.enum");
 const cloud_service_1 = require("./../../Common/service/cloud.service");
 const cache_service_1 = require("./../../Common/service/cache.service");
 const domain_exception_1 = require("./../../Common/exception/domain.exception");
@@ -13,9 +14,11 @@ class UserService {
     userRepository;
     cacheService;
     cloudService;
+    friendRequestRepository;
     constructor() {
         this.tokenService = token_service_1.tokenService;
         this.userRepository = new repository_1.UserRepository();
+        this.friendRequestRepository = new repository_1.FriendRequestRepository();
         this.cacheService = cache_service_1.cacheService;
         this.cloudService = cloud_service_1.cloudService;
     }
@@ -76,6 +79,77 @@ class UserService {
                 break;
         }
         return;
+    }
+    async sendFriendRequest({ receiverId, note }, user) {
+        if (receiverId.toString() == user._id.toString()) {
+            throw new domain_exception_1.ConflictException('You Cannot send friend request to your self');
+        }
+        const receiver = await this.userRepository.findOne({
+            filter: { _id: receiverId }
+        });
+        if (!receiver) {
+            throw new domain_exception_1.NotFoundException('Invalid receiver account');
+        }
+        const checkRequestDuplicate = await this.friendRequestRepository.findOne({
+            filter: {
+                senderId: { $in: [user._id, receiverId] },
+                receiverId: { $in: [user._id, receiverId] }
+            }
+        });
+        if (checkRequestDuplicate) {
+            throw new domain_exception_1.ConflictException('Request already exist');
+        }
+        const request = await this.friendRequestRepository.create({
+            data: {
+                senderId: user._id,
+                receiverId: receiver._id,
+                note
+            }
+        });
+        return request.toJSON();
+    }
+    async acceptFriendRequest({ friendRequestId }, user) {
+        const request = await this.friendRequestRepository.findOneAndUpdate({
+            filter: {
+                _id: friendRequestId,
+                status: user_enum_1.FriendRequestEnum.PENDING,
+                receiverId: user._id
+            },
+            update: {
+                status: user_enum_1.FriendRequestEnum.ACCEPTED
+            }
+        });
+        if (!request) {
+            throw new domain_exception_1.NotFoundException('Invalid request ');
+        }
+        await Promise.all([
+            this.userRepository.updateOne({
+                filter: { _id: request.senderId },
+                update: {
+                    $addToSet: { friends: request.receiverId }
+                }
+            }),
+            this.userRepository.updateOne({
+                filter: { _id: request.receiverId },
+                update: {
+                    $addToSet: { friends: request.senderId }
+                }
+            })
+        ]);
+        return request.toJSON();
+    }
+    async cancelFriendRequest({ friendRequestId }, user) {
+        const request = await this.friendRequestRepository.findOneAndDelete({
+            filter: {
+                _id: friendRequestId,
+                status: user_enum_1.FriendRequestEnum.PENDING,
+                $or: [{ senderId: user._id }, { receiverId: user._id }]
+            },
+        });
+        if (!request) {
+            throw new domain_exception_1.NotFoundException('Invalid request ');
+        }
+        return request.toJSON();
     }
 }
 exports.UserService = UserService;

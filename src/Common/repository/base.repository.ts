@@ -247,6 +247,14 @@ export abstract class DataBaseRepository<TRawDocType> {
     update?: UpdateQuery<TRawDocType>;
     options?: QueryOptions<TRawDocType> | null;
   }): Promise<HydratedDocument<TRawDocType> | null> {
+    if (Array.isArray(update)) {
+      update.push({ $set: { __v: { $add: ["$__v", 1] } } });
+      return await this.model.findOneAndUpdate(filter, {...update , $inc:{__v:1}}, {
+        returnDocument: "after",
+        ...options,
+        updatePipeline: true,
+      });
+    }
     return await this.model.findOneAndUpdate(filter, update, {
       returnDocument: "after",
       ...options,

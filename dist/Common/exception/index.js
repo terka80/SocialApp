@@ -16,3 +16,4 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./application.exception"), exports);
 __exportStar(require("./domain.exception"), exports);
+__exportStar(require("./gql.exception"), exports);

@@ -1,3 +1,4 @@
+import { HUser } from './../DB/model/user.model';
 import { RoleEnum } from './../Common/enum/user.enum';
 import { tokenService } from './../Common/service/token.service';
 import { UnAuthorizedException, BadRequestException, ForBiddenException } from './../Common/exception/domain.exception';
@@ -5,9 +6,11 @@ import { tokenTypeEnum } from './../Common/enum/security.enum';
 import { NextFunction, Request, Response } from 'express';
 
 
-export const bearerAuth= async({req, tokenType =tokenTypeEnum.ACCESS }:{req:Request, tokenType :tokenTypeEnum })=>{
-  const [key,credentials ]= req.headers["authorization"]?.split(' ') || []
-
+export const bearerAuth= async({req, tokenType =tokenTypeEnum.ACCESS }:{req:Request, tokenType?:tokenTypeEnum })=>{
+  const [key,credentials ]= req.headers["authorization"]?.split(' ') || [String, String]
+      if (key!='Bearer' || !credentials) {
+        throw new UnAuthorizedException()
+      }
       const { user, payload } = await tokenService.decodeToken({
         authorization: credentials as string,
         tokenType
@@ -49,4 +52,12 @@ export const authorization = (accessRole:RoleEnum) => {
   
     next();
   };
+};
+export const GQLAuthorization = (accessRole:RoleEnum , user:HUser) => {
+
+
+    if (user.role<accessRole) {
+      throw new ForBiddenException("Forbidden Account");
+    }
+  
 };

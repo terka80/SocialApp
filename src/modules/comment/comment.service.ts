@@ -18,6 +18,19 @@ const toCommentId = (id: string): mongoose.Types.ObjectId => {
   return new mongoose.Types.ObjectId(id);
 };
 
+const getReferenceId = (reference: unknown): string | undefined => {
+  if (reference instanceof mongoose.Types.ObjectId) {
+    return reference.toString();
+  }
+  if (reference && typeof reference === "object" && "_id" in reference) {
+    return String((reference as { _id: unknown })._id);
+  }
+  return undefined;
+};
+
+const idsEqual = (left: unknown, right: unknown): boolean =>
+  getReferenceId(left) === getReferenceId(right);
+
 export class CommentService {
   private readonly commentRepository = new CommentRepository();
   private readonly postRepository = new PostRepository();
@@ -33,7 +46,7 @@ export class CommentService {
 
   async update(id: string, content: string, user: HUser) {
     const comment = await this.findById(id);
-    if (!comment.owner.equals(user._id)) {
+    if (!idsEqual(comment.createdBy, user._id)) {
       throw new ForBiddenException("Only the comment owner can update it");
     }
     comment.content = content;
@@ -42,25 +55,30 @@ export class CommentService {
 
   async delete(id: string, user: HUser) {
     const comment = await this.findById(id);
-    if (!comment.owner.equals(user._id)) {
-      const post = await this.postRepository.findById({ id: comment.post });
+    if (!idsEqual(comment.createdBy, user._id)) {
+      const postId = getReferenceId(comment.postId);
+      if (!postId) throw new NotFoundException("Post not found");
+      const post = await this.postRepository.findById({
+        id: new mongoose.Types.ObjectId(postId),
+      });
       if (!post) throw new NotFoundException("Post not found");
-      if (!post.owner.equals(user._id)) {
+      if (!idsEqual(post.createdBy, user._id)) {
         throw new ForBiddenException(
           "Only the comment or post owner can delete it",
         );
       }
     }
+
+    const postId = getReferenceId(comment.postId);
+    if (!postId) throw new NotFoundException("Post not found");
     const postComments = await this.commentRepository.find({
-      filter: { post: comment.post },
+      filter: { postId: new mongoose.Types.ObjectId(postId) },
     });
     const descendants = new Set<string>([comment._id.toString()]);
     let parentIds = [comment._id];
     while (parentIds.length) {
-      const children = postComments.filter(
-        (candidate) =>
-          candidate.parent_id &&
-          parentIds.some((parentId) => candidate.parent_id!.equals(parentId)),
+      const children = postComments.filter((candidate) =>
+        parentIds.some((parentId) => idsEqual(candidate.commentId, parentId)),
       );
       const newChildren = children.filter(
         (child) => !descendants.has(child._id.toString()),

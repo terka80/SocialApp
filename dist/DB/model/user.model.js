@@ -32,6 +32,7 @@ exports.userSchema = new mongoose_1.default.Schema({
             return this.provider === user_enum_1.ProviderEnum.SYSTEM;
         },
     },
+    friends: [{ type: mongoose_1.default.Types.ObjectId, ref: 'User' }],
     phone: String,
     DOB: Date,
     confirmEmail: Date,

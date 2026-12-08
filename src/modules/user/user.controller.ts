@@ -48,7 +48,7 @@ router.patch(
   "/profile-cover-image",
   authentication(),
   uploadMiddleware({
-    multerMiddleware: localFileUpload({}).array("attachments",3),
+    multerMiddleware: localFileUpload({}).array("attachments", 3),
     validation: fileValidation.image,
     customPath: "User",
   }),
@@ -90,33 +90,33 @@ router.post('/send-friend-request',
   authentication(),
   validation(validators.sendFriendRequest),
   responseFormatter(
-    async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IFriendRequest>> => {
-    const request = await userService.sendFriendRequest(req.body , req.user);
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+      const request = await userService.sendFriendRequest(req.body, req.user);
 
-    return {data:request};
-  }
+      return { data: request };
+    }
   )
 )
 router.post('/accept-friend-request/:friendRequestId',
   authentication(),
   validation(validators.acceptFriendRequest),
   responseFormatter(
-    async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IFriendRequest>> => {
-    const request = await userService.acceptFriendRequest(req.params as AcceptFriendRequestDto , req.user);
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+      const request = await userService.acceptFriendRequest(req.params as AcceptFriendRequestDto, req.user);
 
-    return {data:request};
-  }
+      return { data: request };
+    }
   )
 )
 router.post('/cancel-friend-request/:friendRequestId',
   authentication(),
   validation(validators.acceptFriendRequest),
   responseFormatter(
-    async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IFriendRequest>> => {
-    const request = await userService.cancelFriendRequest(req.params as AcceptFriendRequestDto , req.user);
+    async (req: Request, res: Response, next: NextFunction): Promise<IResponse<IFriendRequest>> => {
+      const request = await userService.cancelFriendRequest(req.params as AcceptFriendRequestDto, req.user);
 
-    return {data:request};
-  }
+      return { data: request };
+    }
   )
 )
 

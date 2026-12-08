@@ -19,3 +19,4 @@ __exportStar(require("./security.enum"), exports);
 __exportStar(require("./email.enum"), exports);
 __exportStar(require("./multer.enum"), exports);
 __exportStar(require("./notification.enum"), exports);
+__exportStar(require("./post.enum"), exports);

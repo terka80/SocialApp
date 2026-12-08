@@ -49,14 +49,14 @@ export const generalValidationFields = {
       { message: "Invalid format " },
     ),
   file: (lang:languageEnum) =>
-    z.strictObject({
+    z.object({
       fieldname: z.string(),
       originalname: z.string(),
       encoding: z.string(),
       mimetype: z.string(),
       buffer: z.instanceof(Buffer),
       size: z.number(),
-      path: z.string(),
+      path: z.string().optional(),
     }),
 
   matchFields,

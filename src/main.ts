@@ -1,4 +1,4 @@
-import { string } from "zod";
+import { schema } from "./modules/graphql/schema";
 import { cloudService } from "./Common/service/cloud.service";
 import { bootstrapDB } from "./DB/connection.db";
 import { ORIGINS, PORT } from "./config";
@@ -14,6 +14,8 @@ import {
   userController,
 } from "./modules";
 import cors from "cors";
+import { createHandler } from "graphql-http/lib/use/express";
+import { authentication } from "./middleware/authentication.middleware";
 
 const app: express.Application = express();
 
@@ -35,6 +37,7 @@ app.use(cors(), express.json());
 app.use("/assets", express.static("./assets"));
 
 bootstrapDB(app, PORT);
+app.all("/graphql",authentication(), createHandler({ schema , context:(req)=>({req}) }));
 app.get(
   "/uploads/*path",
   async (

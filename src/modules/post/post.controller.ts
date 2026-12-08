@@ -1,3 +1,5 @@
+import { updatePostDto } from './dto/post.dto';
+import { IFile } from './../../Common/types/multer.types';
 import { IResponse } from "../../Common/interface/response.interface";
 import { authentication } from "../../middleware/authentication.middleware";
 import { responseFormatter } from "../../middleware/response.middleware";
@@ -14,7 +16,7 @@ router.post(
   authentication(),
   validation(postContent),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
-    const data = await postService.create(req.validate.body.content, req.user);
+    const data = await postService.create(req.validate.body.content, req.user, req.files as IFile[]);
     return { status: 201, data };
   }),
 );
@@ -39,20 +41,20 @@ router.get(
   }),
 );
 
-router.post(
-  "/:postId/comments",
-  authentication(),
-  validation(createComment),
-  responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
-    const data = await postService.createComment(
-      req.params.postId as string,
-      req.validate.body.content,
-      req.user,
-      req.validate.body.parent_id,
-    );
-    return { status: 201, data };
-  }),
-);
+// router.post(
+//   "/:postId/comments",
+//   authentication(),
+//   validation(createComment),
+//   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
+//     const data = await postService.createComment(
+//       req.params.postId as string,
+//       req.validate.body.content,
+//       req.user,
+//       req.validate.body.parent_id,
+//     );
+//     return { status: 201, data };
+//   }),
+// );
 
 router.get(
   "/:postId/comments",
@@ -78,7 +80,7 @@ router.patch(
   validation(postContent),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
     const data = await postService.update(
-      req.params.postId as string,
+      req.params as updatePostDto['params'],
       req.validate.body.content,
       req.user,
     );
