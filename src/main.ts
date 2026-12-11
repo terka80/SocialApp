@@ -1,4 +1,6 @@
 import { schema } from "./modules/graphql/schema";
+import { createGQLContext } from "./Common/utils/gqlAuth";
+import { createHandler } from "graphql-http/lib/use/express";
 import { cloudService } from "./Common/service/cloud.service";
 import { bootstrapDB } from "./DB/connection.db";
 import { ORIGINS, PORT } from "./config";
@@ -8,17 +10,17 @@ import { pipeline } from "node:stream";
 import express from "express";
 import {
   authenticationController,
+  chatController,
   commentController,
   notificationController,
   postController,
   userController,
 } from "./modules";
 import cors from "cors";
-import { createHandler } from "graphql-http/lib/use/express";
-import { authentication } from "./middleware/authentication.middleware";
+
+
 
 const app: express.Application = express();
-
 const s3ResponsePipe = promisify(pipeline);
 var corsOptions = {
   origin: function (origin: string, callback: Function) {
@@ -37,7 +39,6 @@ app.use(cors(), express.json());
 app.use("/assets", express.static("./assets"));
 
 bootstrapDB(app, PORT);
-app.all("/graphql",authentication(), createHandler({ schema , context:(req)=>({req}) }));
 app.get(
   "/uploads/*path",
   async (
@@ -76,5 +77,7 @@ app.use("/user", userController);
 app.use("/post", postController);
 app.use("/comment", commentController);
 app.use("/notification", notificationController);
+app.use("/chat", chatController);
+app.all("/graphql", createHandler({ schema, context: createGQLContext }));
 
 app.use(globalErrorHandling);

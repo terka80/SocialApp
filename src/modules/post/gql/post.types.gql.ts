@@ -1,6 +1,6 @@
 import { userType } from './../../user/gql/user.types.gql';
 import { PrivacyEnum, ReactionEnum } from './../../../Common/enum/post.enum';
-import { GraphQLBoolean, GraphQLEnumType, GraphQLID, GraphQLList, GraphQLNonNull, GraphQLObjectType, GraphQLString } from "graphql"
+import { GraphQLBoolean, GraphQLEnumType, GraphQLID, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLObjectType, GraphQLString } from "graphql"
 
 export const PrivacyGQLEnum = new GraphQLEnumType({
     name: 'PrivacyEnum',
@@ -49,9 +49,13 @@ export const onePostType = new GraphQLObjectType({
     }
 })
 
-export const getPost = new GraphQLObjectType({
-    name: 'OnePostResponse',
+export const postFeedType = new GraphQLObjectType({
+    name: 'PostFeedResponse',
     fields: {
-        content: { type: GraphQLString }
+        count: { type: new GraphQLNonNull(GraphQLInt) },
+        limit: { type: new GraphQLNonNull(GraphQLInt) },
+        pages: { type: new GraphQLNonNull(GraphQLInt) },
+        currentPage: { type: new GraphQLNonNull(GraphQLInt) },
+        docs: { type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(onePostType))) },
     },
 })

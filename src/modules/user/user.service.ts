@@ -36,30 +36,33 @@ export class UserService {
     this.cacheService = cacheService;
     this.cloudService = cloudService;
   }
-
+  async profile(user: HUser): Promise<IUser> {
+    await user.populate([{ path: 'friends' }])
+    return user.toJSON()
+  }
   async profileImage(file: IFile, user: HUser): Promise<IUser> {
-    const oldImage=user.image
-    const { Key} = await this.cloudService.uploadLargeAsset({
+    const oldImage = user.image
+    const { Key } = await this.cloudService.uploadLargeAsset({
       file,
       folder: `User/${user._id.toString()}/profile`,
     });
-    user.image= Key as string
+    user.image = Key as string
     await user.save();
     if (oldImage?.length) {
-      await this.cloudService.deleteAsset({Key:oldImage})
+      await this.cloudService.deleteAsset({ Key: oldImage })
     }
-    await this.cloudService.deleteFolderByPrefix({Prefix:`User/${user._id.toString()}/profile`})
+    await this.cloudService.deleteFolderByPrefix({ Prefix: `User/${user._id.toString()}/profile` })
     return user.toJSON();
   }
   async profileCoverImages(files: IFile[], user: HUser): Promise<IUser> {
-    const oldCover= user.coverImage 
+    const oldCover = user.coverImage
     user.coverImage = await this.cloudService.uploadAssets({
       files,
       folder: `User/${user._id.toString()}/profile/cover`,
     });
     await user.save();
-     if (oldCover?.length) {
-      await this.cloudService.deleteAssets({Keys:oldCover})
+    if (oldCover?.length) {
+      await this.cloudService.deleteAssets({ Keys: oldCover })
     }
     return user.toJSON();
   }
@@ -75,7 +78,7 @@ export class UserService {
       throw new ConflictException(
         "Sorry you can't create a new login credential while current access one is valid on  it's range time ",
       );
-    } 
+    }
     const data = await this.tokenService.createLoginCredentials({
       user,
       issuer,
@@ -109,20 +112,20 @@ export class UserService {
 
     return;
   }
-  async  sendFriendRequest({receiverId, note}:SendFriendRequestDto, user:HUser):Promise<IFriendRequest>{
+  async sendFriendRequest({ receiverId, note }: SendFriendRequestDto, user: HUser): Promise<IFriendRequest> {
     if (receiverId.toString() == user._id.toString()) {
       throw new ConflictException('You Cannot send friend request to your self')
     }
-    const receiver= await this.userRepository.findOne({
-      filter:{_id:receiverId}
+    const receiver = await this.userRepository.findOne({
+      filter: { _id: receiverId }
     })
     if (!receiver) {
       throw new NotFoundException('Invalid receiver account')
     }
     const checkRequestDuplicate = await this.friendRequestRepository.findOne({
-      filter:{
-        senderId:{$in:[user._id, receiverId]},
-        receiverId:{$in:[user._id, receiverId]}
+      filter: {
+        senderId: { $in: [user._id, receiverId] },
+        receiverId: { $in: [user._id, receiverId] }
       }
     })
     if (checkRequestDuplicate) {
@@ -130,25 +133,25 @@ export class UserService {
     }
 
     const request = await this.friendRequestRepository.create({
-      data:{
-        senderId:user._id,
-        receiverId:receiver._id,
+      data: {
+        senderId: user._id,
+        receiverId: receiver._id,
         note
       }
     })
-  return request.toJSON()
+    return request.toJSON()
   }
 
 
-  async  acceptFriendRequest({friendRequestId}:AcceptFriendRequestDto, user:HUser):Promise<IFriendRequest>{
-    const request= await this.friendRequestRepository.findOneAndUpdate({
-      filter:{
-        _id:friendRequestId,
-        status:FriendRequestEnum.PENDING,
-        receiverId:user._id
+  async acceptFriendRequest({ friendRequestId }: AcceptFriendRequestDto, user: HUser): Promise<IFriendRequest> {
+    const request = await this.friendRequestRepository.findOneAndUpdate({
+      filter: {
+        _id: friendRequestId,
+        status: FriendRequestEnum.PENDING,
+        receiverId: user._id
       },
-      update:{
-        status:FriendRequestEnum.ACCEPTED
+      update: {
+        status: FriendRequestEnum.ACCEPTED
       }
     })
     if (!request) {
@@ -156,15 +159,15 @@ export class UserService {
     }
     await Promise.all([
       this.userRepository.updateOne({
-        filter:{_id:request.senderId},
-        update:{
-          $addToSet:{friends:request.receiverId}
+        filter: { _id: request.senderId },
+        update: {
+          $addToSet: { friends: request.receiverId }
         }
       }),
-       this.userRepository.updateOne({
-        filter:{_id:request.receiverId},
-        update:{
-          $addToSet:{friends:request.senderId}
+      this.userRepository.updateOne({
+        filter: { _id: request.receiverId },
+        update: {
+          $addToSet: { friends: request.senderId }
         }
       })
     ])
@@ -179,12 +182,12 @@ export class UserService {
 
   }
 
-  async  cancelFriendRequest({friendRequestId}:AcceptFriendRequestDto, user:HUser):Promise<IFriendRequest>{
-    const request= await this.friendRequestRepository.findOneAndDelete({
-      filter:{
-        _id:friendRequestId,
-        status:FriendRequestEnum.PENDING,
-        $or:[{senderId:user._id}, {receiverId:user._id}]
+  async cancelFriendRequest({ friendRequestId }: AcceptFriendRequestDto, user: HUser): Promise<IFriendRequest> {
+    const request = await this.friendRequestRepository.findOneAndDelete({
+      filter: {
+        _id: friendRequestId,
+        status: FriendRequestEnum.PENDING,
+        $or: [{ senderId: user._id }, { receiverId: user._id }]
       },
     })
     if (!request) {

@@ -6,3 +6,5 @@ export * from "./comment.interface";
 export * from "./paginate.interface";
 export * from "./notification.interface";
 export * from './friendRequest.interface'
+export * from  './auth.interface'
+export * from  './chat.interface'

@@ -1,4 +1,5 @@
 import { postGQLSchema } from './../post/gql/post.schema.gql';
+import { chatGqlSchema } from "../chat";
 import { userGqlSchema } from "../user";
 import {
 
@@ -11,7 +12,8 @@ const query = new GraphQLObjectType({
     description: "Optional to describe object",
     fields: {
         ...userGqlSchema.registerQuery(),
-        ...postGQLSchema.registerQuery()
+        ...postGQLSchema.registerQuery(),
+        ...chatGqlSchema.registerQuery(),
     },
 });
 const mutation = new GraphQLObjectType({
@@ -19,7 +21,8 @@ const mutation = new GraphQLObjectType({
     description: "",
     fields: {
         ...userGqlSchema.registerMutation(),
-        ...postGQLSchema.registerMutation()
+        ...postGQLSchema.registerMutation(),
+        ...chatGqlSchema.registerMutation(),
 
     },
 });

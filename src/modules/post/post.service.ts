@@ -208,7 +208,7 @@ export class PostService {
       filter: {},
       options: {
         sort: { createdAt: -1 },
-        populate: [{ path: "owner", select: "firstName lastName image" }],
+        populate: [{ path: "createdBy", select: "firstName lastName image" }],
       },
       page,
       limit,
@@ -221,26 +221,26 @@ export class PostService {
     return post;
   }
 
-  async getOnePost({postId, user}:{postId: string, user: HUser}): Promise<IPost> {
+  async getOnePost({ postId, user }: { postId: string, user: HUser }): Promise<IPost> {
     const post = await this.postRepository.findOne({
       filter: {
         _id: toPostId(postId),
         ...this.getPrivacy(user),
       },
-      options:{
-        populate:[
+      options: {
+        populate: [
           {
-            path:'createdBy',
-            populate :[{path:'friends'}]
+            path: 'createdBy',
+            populate: [{ path: 'friends' }]
           },
           {
-            path:'mentions'
+            path: 'mentions'
           },
           {
-            path:'sharedBy'
+            path: 'sharedBy'
           },
           {
-            path:'reactions.createdBy'
+            path: 'reactions.createdBy'
           },
         ]
       }

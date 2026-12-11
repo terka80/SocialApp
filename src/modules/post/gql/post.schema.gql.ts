@@ -13,12 +13,17 @@ export class PostGQLSchema {
     registerQuery() {
         return {
             getPost: {
-                type:postTypes.onePostType,
+                type: postTypes.onePostType,
 
-                args:postArgs.getPost,
+                args: postArgs.getPost,
 
-                resolve : postResolver.getPost
-            }
+                resolve: postResolver.getPost
+            },
+            feed: {
+                type: postTypes.postFeedType,
+                args: postArgs.feed,
+                resolve: postResolver.feed,
+            },
 
         }
     }
